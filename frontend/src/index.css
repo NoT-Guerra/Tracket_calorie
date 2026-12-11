@@ -364,6 +364,151 @@ option {
   animation: fadeIn 0.4s ease forwards;
 }
 
+/* Diary motion: day slide, drag and drop between meals, undo toast */
+.meal-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.drag-handle {
+  flex: none;
+  align-self: stretch;
+  margin-right: 0.75rem;
+  padding: 0 0.35rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: grab;
+  touch-action: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.meal-item.is-dragging {
+  opacity: 0.3;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  background: #1e293b;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: transform 0.06s linear;
+}
+
+.meal-section {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.meal-section.drop-zone {
+  border-style: dashed;
+}
+
+.meal-section.drop-target {
+  border-color: var(--primary);
+  background-color: rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25), var(--shadow-glass);
+}
+
+.meal-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.day-slide {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.day-slide-next { animation-name: slideFromRight; }
+.day-slide-prev { animation-name: slideFromLeft; }
+
+@keyframes slideFromRight {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slideFromLeft {
+  from { opacity: 0; transform: translateX(-48px); }
+  to { opacity: 1; transform: none; }
+}
+
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.9rem;
+  overflow: hidden;
+  background: #1e293b;
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-glass);
+  transform: translateX(-50%);
+  animation: toastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.undo-toast button {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.undo-toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--primary);
+  transform-origin: left;
+  animation-name: toastTimer;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes toastTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-slide,
+  .undo-toast,
+  .animate-fade-in {
+    animation: none;
+  }
+  .undo-toast-timer {
+    animation-duration: 1ms !important;
+    transform: scaleX(0);
+  }
+}
+
 /* Utils */
 .flex-between {
   display: flex;

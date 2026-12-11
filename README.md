@@ -122,6 +122,7 @@ This is a **single-user app meant to run locally**: the API has no authenticatio
 | POST | `/api/pasti` | Create a meal |
 | POST | `/api/pasti/:id/alimenti` | Add a food to a meal |
 | PUT / DELETE | `/api/pasto_alimenti/:id` | Edit or remove a diary entry |
+| PUT | `/api/pasto_alimenti/:id/pasto` | Move a diary entry to another meal of the same day (`{ "tipo": "cena" }`) |
 | GET | `/api/diario` | Daily diary with per-item and total nutrients |
 | GET | `/api/diario/pdf` | Daily diary as PDF |
 
