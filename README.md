@@ -6,6 +6,12 @@ A full-stack web app (installable as a PWA) for logging daily meals and tracking
 
 What makes it different from a basic calorie counter is that it models **how food is cooked**: every entry stores the raw weight, the cooking method and the condiment used (e.g. oil when pan-frying or deep-frying), with an optional *drained* flag that counts 40% less absorbed fat. Food data comes from a local database of ~200 generic Italian foods plus live search on **Open Food Facts**, with results cached locally.
 
+## Screenshots
+
+| Daily diary | Adding a food (pan-fried, oil drained) | Mobile |
+|---|---|---|
+| ![Daily diary](docs/screenshots/diary.png) | ![Food detail](docs/screenshots/food-detail.png) | ![Mobile view](docs/screenshots/mobile.png) |
+
 ## Features
 
 - **Daily diary** organised by meal (breakfast, lunch, snack, dinner), with day-by-day navigation and a date picker.
