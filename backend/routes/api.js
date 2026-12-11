@@ -6,17 +6,54 @@ const db = require('../database/db');
 const pdfController = require('../controllers/pdfController');
 const { getDiaryData } = require('../services/diaryService');
 
-// Configurazione multer per l'upload di immagini
+// Image upload: only JPEG, PNG, WebP and GIF up to 5 MB.
+// The stored extension comes from the validated MIME type, never from the client's file name.
+const ALLOWED_IMAGE_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif'
+};
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, path.join(__dirname, '../public/uploads/'));
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    cb(null, uniqueSuffix + ALLOWED_IMAGE_TYPES[file.mimetype]);
   }
 });
-const upload = multer({ storage: storage });
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: MAX_IMAGE_SIZE, files: 1 },
+  fileFilter: function (req, file, cb) {
+    if (ALLOWED_IMAGE_TYPES[file.mimetype]) {
+      cb(null, true);
+    } else {
+      cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname));
+    }
+  }
+});
+
+// Wraps upload.single() so that invalid files get a 400 instead of a generic 500.
+function uploadImage(field) {
+  const handler = upload.single(field);
+  return function (req, res, next) {
+    handler(req, res, function (err) {
+      if (!err) return next();
+      if (err instanceof multer.MulterError) {
+        const message = err.code === 'LIMIT_FILE_SIZE'
+          ? 'Immagine troppo grande (massimo 5 MB)'
+          : 'Formato immagine non valido (sono ammessi JPEG, PNG, WebP e GIF)';
+        return res.status(400).json({ error: message });
+      }
+      return next(err);
+    });
+  };
+}
 
 // Helper: Ricerca online su Open Food Facts e salvataggio in cache nel DB locale
 async function searchAndCacheOpenFoodFacts(query) {
@@ -231,7 +268,7 @@ router.get('/alimenti/:id', async (req, res) => {
 });
 
 // Crea alimento custom
-router.post('/alimenti', upload.single('immagine'), async (req, res) => {
+router.post('/alimenti', uploadImage('immagine'), async (req, res) => {
   try {
     const { nome, marca, calorie_100g, proteine_100g, carboidrati_100g, grassi_100g, fibra_100g } = req.body;
     let foto_url = '';

@@ -8,10 +8,19 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middlewares
-app.use(cors());
+// The Vite dev server proxies /api, so cross-origin requests are only needed for other local frontends.
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/public', express.static(path.join(__dirname, 'public')));
+// nosniff stops browsers from treating an uploaded file as something other than its declared type.
+app.use('/public', express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+  }
+}));
 
 // Assicurati che la cartella uploads esista
 const uploadsDir = path.join(__dirname, 'public', 'uploads');

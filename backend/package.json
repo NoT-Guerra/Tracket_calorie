@@ -6,8 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "db:init": "node temp_import.js && node seed.js",
-    "seed": "node seed.js"
+    "db:init": "node init-db.js && node seed.js",
+    "seed": "node seed.js",
+    "test": "node --test"
   },
   "dependencies": {
     "cors": "^2.8.5",
