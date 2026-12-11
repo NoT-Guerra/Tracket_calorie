@@ -1,74 +1,91 @@
-# Tracker Calorie e Nutrienti
+# Tracket Calorie: Calorie & Nutrient Tracker
 
-Applicazione Web locale per il tracciamento giornaliero di calorie, macronutrienti e fibre, con supporto per metodi di cottura, calcolo dell'assorbimento dei grassi/condimenti (es. in padella o frittura, con opzione scolo -40%), ricerca integrata con Open Food Facts e generazione del diario in PDF.
+A full-stack web app (installable as a PWA) for logging daily meals and tracking calories, macronutrients and fiber against personal goals.
 
-## Struttura del Progetto
+What makes it different from a basic calorie counter is that it models **how food is cooked**: every entry stores the raw weight, the cooking method and the condiment used (e.g. oil when pan-frying or deep-frying), with an optional *drained* flag that counts 40% less absorbed fat. Food data comes from a local database of ~200 generic Italian foods plus live search on **Open Food Facts**, with results cached locally.
 
-Il progetto è diviso in due parti:
-- `/backend`: API REST in Node.js + Express collegata a un database locale MySQL / MariaDB.
-- `/frontend`: Applicazione React + Vite (con supporto PWA e proxy configurato verso il backend locale).
+## Features
 
-## Prerequisiti
+- **Daily diary** organised by meal (breakfast, lunch, snack, dinner), with day-by-day navigation and a date picker.
+- **Progress bars** for calories, protein, carbs, fat and fiber against daily targets.
+- **Cooking method and condiments**: condiment macros are added to the food's macros, with the optional 40% "drained" reduction.
+- **Edit or delete entries** directly from the diary (raw grams and condiment grams).
+- **Goals and multiple user profiles**: custom daily targets for each profile, switchable from the navigation bar.
+- **Food database**: ~200 generic foods (values per 100 g raw, based on CREA tables), Open Food Facts search with local caching, and custom foods with a photo upload.
+- **PDF export** of the daily diary, using the same nutrient calculation as the UI.
 
-Per eseguire il progetto in locale:
-- **Node.js** (v18+ consigliato)
-- **MariaDB** o **MySQL** in esecuzione in locale (es. XAMPP, MariaDB standalone, MySQL Server)
-- **npm**
+## Tech stack
 
----
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, Vite, React Router, Axios, `vite-plugin-pwa` |
+| Backend | Node.js, Express (REST API), Multer (image upload), pdfmake (PDF), csv-parser |
+| Database | MySQL / MariaDB via `mysql2` (connection pool) |
+| External data | Open Food Facts API (Italy) |
 
-## Setup Rapido in Locale
+## Project structure
 
-### 1. Configurazione Backend e Database
+```
+backend/
+  server.js              Express entry point (port 3001)
+  routes/api.js          REST endpoints (users, foods, condiments, meals, diary, PDF)
+  services/diaryService.js  Nutrient calculation, condiments included
+  controllers/pdfController.js  Diary PDF generation
+  database/schema.sql    Tables: utenti, alimenti, condimenti, pasti, pasto_alimenti
+  temp_import.js         Creates the database, tables and default data
+  seed.js                Imports alimenti_base.json (+ optional Open Food Facts CSV dump)
+frontend/
+  src/pages/             Diary, Search, FoodDetail, CustomFood, Goals
+  src/components/        ProgressBar
+  vite.config.js         PWA config and proxy to the backend
+```
 
-1. Entra nella cartella `backend` e installa le dipendenze:
-   ```bash
-   cd backend
-   npm install
-   ```
-2. Crea il file `.env` copiando `.env.example`:
-   ```bash
-   cp .env.example .env
-   ```
-   Modifica `.env` con le credenziali del tuo database locale (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`).
+## Getting started
 
-3. Inizializza il database e popola gli alimenti base con un unico comando:
-   ```bash
-   npm run db:init
-   ```
-   Questo comando esegue in sequenza:
-   - `temp_import.js`: crea il database `calorie_tracker`, tutte le tabelle (con vincolo `UNIQUE(nome, marca)` su `alimenti`), i condimenti predefiniti e l'utente iniziale.
-   - `seed.js`: importa ~200 alimenti generici italiani (`alimenti_base.json`, basati sui valori nutrizionali CREA per 100g a crudo) e, se presente nella cartella `backend/`, importa anche i prodotti italiani (`countries_tags` contenente `italy`) da `openfoodfacts-products.csv`.
+### Prerequisites
 
-   > **Nota su Open Food Facts**: Non è necessario scaricare il dump CSV da diversi GB. Quando cerchi un prodotto nell'app che non è presente nel DB locale (oppure clicchi su *"Cerca su Open Food Facts"*), il backend interroga automaticamente l'API online di Open Food Facts Italia e salva i risultati in cache nel database locale.
+- Node.js 18+ and npm
+- A local MySQL or MariaDB server (e.g. XAMPP)
 
-4. Avvia il server backend:
-   ```bash
-   npm run dev
-   ```
-   Il backend sarà attivo su `http://localhost:3001`.
+### 1. Backend and database
 
-### 2. Avvio Frontend
+```bash
+cd backend
+npm install
+cp .env.example .env      # set DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
+npm run db:init           # creates the calorie_tracker DB, tables, default data and seeds the foods
+npm run dev               # API on http://localhost:3001
+```
 
-1. In un nuovo terminale, entra nella cartella `frontend` e installa le dipendenze:
-   ```bash
-   cd frontend
-   npm install
-   ```
-2. Avvia il server di sviluppo Vite:
-   ```bash
-   npm run dev
-   ```
-3. Apri il browser all'indirizzo `http://localhost:5173`.
-   Tutte le chiamate a `/api` e alle immagini caricate in `/public` passano automaticamente dal proxy di Vite.
+`npm run db:init` runs `temp_import.js` (schema, default condiments, first user) and then `seed.js` (generic foods). If you put an `openfoodfacts-products.csv` dump in `backend/`, `seed.js` also imports the Italian products from it. You don't need the dump, because foods missing from the local database are fetched from the Open Food Facts API and cached on the fly.
 
----
+### 2. Frontend
 
-## Funzionalità Principali
+```bash
+cd frontend
+npm install
+npm run dev               # http://localhost:5173
+```
 
-- **Diario Giornaliero con Navigazione Date**: scorri tra i giorni precedenti/successivi o seleziona una data dal calendario.
-- **Barra di Progresso Completa**: visualizza calorie, proteine, carboidrati, grassi e fibre rispetto agli obiettivi giornalieri.
-- **Modifica Quantità ed Eliminazione**: modifica direttamente dal diario i grammi a crudo (e i grammi di condimento) di un alimento già inserito oppure rimuovilo.
-- **Gestione Obiettivi e Profili Utente (`/obiettivi`)**: personalizza il fabbisogno giornaliero di calorie, proteine, carboidrati, grassi e fibre, o crea nuovi profili utente selezionabili dalla barra di navigazione.
-- **Database Alimenti + Ricerca Open Food Facts**: oltre 195 alimenti base generici pronti all'uso più ricerca e caching automatico da Open Food Facts e creazione di alimenti personalizzati con foto.
-- **Esportazione PDF**: scarica il riepilogo giornaliero in PDF con il calcolo condiviso dei macronutrienti (inclusi i condimenti).
+Vite proxies `/api` and uploaded images to the backend, so no extra configuration is needed.
+
+## API overview
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET / POST | `/api/utenti` | List or create user profiles |
+| GET | `/api/utenti/:id` | Get a profile |
+| PUT | `/api/utenti/:id/obiettivi` | Update daily goals |
+| GET | `/api/alimenti` | Search foods (local DB, then Open Food Facts) |
+| GET | `/api/alimenti/:id` | Food details |
+| POST | `/api/alimenti` | Create a custom food (multipart, with image) |
+| GET | `/api/condimenti` | List condiments |
+| POST | `/api/pasti` | Create a meal |
+| POST | `/api/pasti/:id/alimenti` | Add a food to a meal |
+| PUT / DELETE | `/api/pasto_alimenti/:id` | Edit or remove a diary entry |
+| GET | `/api/diario` | Daily diary with per-item and total nutrients |
+| GET | `/api/diario/pdf` | Daily diary as PDF |
+
+## Author
+
+Nicholas Guerra ([@NoT-Guerra](https://github.com/NoT-Guerra))
