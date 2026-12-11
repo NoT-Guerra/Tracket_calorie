@@ -101,7 +101,16 @@ GitHub Actions runs the tests, builds the frontend and starts the whole stack wi
 
 ## Security notes
 
-This is a **single-user app meant to run locally**: the API has no authentication, so don't expose the backend on a public network as it is.
+This is a **personal app meant to run locally**: the API has no authentication, so don't expose the backend on a public network as it is.
+
+### Why there is no login
+
+Login was left out on purpose. Tracket Calorie is designed to run on your own machine (via Docker or the manual setup) and is not meant to be deployed online, so there is no one to protect the data from: the database lives on the same computer as the app. Users are therefore picked from a selector in the header, the frontend sends the chosen `utente_id` with each request and the backend trusts it.
+
+If the app were ever hosted publicly, it would first need real authentication (for example hashed passwords with sessions or JWT), with the backend deriving the user from the session instead of accepting `utente_id` from the client.
+
+### Other measures
+
 
 - Image uploads accept only JPEG, PNG, WebP and GIF up to 5 MB, and the file extension is set by the server.
 - Uploaded files are served with `X-Content-Type-Options: nosniff`.
