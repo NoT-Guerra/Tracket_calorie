@@ -57,11 +57,16 @@ CREATE TABLE IF NOT EXISTS pasto_alimenti (
 );
 
 -- Popolamento condimenti base
-INSERT INTO condimenti (nome, calorie_100g, proteine_100g, carboidrati_100g, grassi_100g) VALUES
-('Olio Extravergine d''Oliva', 899, 0, 0, 99.9),
-('Olio di Semi di Girasole', 899, 0, 0, 99.9),
-('Burro', 717, 0.8, 0.1, 81.1)
-ON DUPLICATE KEY UPDATE id=id;
+-- (each row is inserted only if missing, so running db:init again does not duplicate them)
+INSERT INTO condimenti (nome, calorie_100g, proteine_100g, carboidrati_100g, grassi_100g)
+SELECT 'Olio Extravergine d''Oliva', 899, 0, 0, 99.9 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM condimenti WHERE nome = 'Olio Extravergine d''Oliva');
+INSERT INTO condimenti (nome, calorie_100g, proteine_100g, carboidrati_100g, grassi_100g)
+SELECT 'Olio di Semi di Girasole', 899, 0, 0, 99.9 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM condimenti WHERE nome = 'Olio di Semi di Girasole');
+INSERT INTO condimenti (nome, calorie_100g, proteine_100g, carboidrati_100g, grassi_100g)
+SELECT 'Burro', 717, 0.8, 0.1, 81.1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM condimenti WHERE nome = 'Burro');
 
 -- Popolamento utente base per test (ID 1)
 INSERT INTO utenti (id, username, obiettivo_calorie, obiettivo_proteine, obiettivo_carboidrati, obiettivo_grassi, obiettivo_fibre) VALUES

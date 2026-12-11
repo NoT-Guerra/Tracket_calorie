@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Backend unit tests
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+      - name: Frontend build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: docker compose up -d --build
+      - name: Wait for the API through the frontend proxy
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS "http://localhost:8080/api/condimenti" > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/api/condimenti | grep -q 'Burro'
+          curl -fsS "http://localhost:8080/api/diario?utente_id=1&data=2026-01-01" | grep -q 'totali'
+      - name: Logs
+        if: always()
+        run: docker compose logs

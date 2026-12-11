@@ -1,0 +1,45 @@
+# Runs the whole app: MariaDB, the Express API and the React frontend.
+#   docker compose up --build
+# then open http://localhost:8080
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: calorie_tracker
+      MARIADB_USER: tracker
+      MARIADB_PASSWORD: tracker
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      PORT: 3001
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: tracker
+      DB_PASSWORD: tracker
+      DB_NAME: calorie_tracker
+      CORS_ORIGIN: http://localhost:8080
+    volumes:
+      - uploads:/app/public/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  uploads:
