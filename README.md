@@ -29,10 +29,12 @@ What makes it different from a basic calorie counter is that it models **how foo
 backend/
   server.js              Express entry point (port 3001)
   routes/api.js          REST endpoints (users, foods, condiments, meals, diary, PDF)
-  services/diaryService.js  Nutrient calculation, condiments included
+  services/nutrition.js  Nutrient calculation, condiments included
+  services/diaryService.js  Builds the daily diary and totals
+  test/                  Unit tests (node:test)
   controllers/pdfController.js  Diary PDF generation
   database/schema.sql    Tables: utenti, alimenti, condimenti, pasti, pasto_alimenti
-  temp_import.js         Creates the database, tables and default data
+  init-db.js             Creates the database, tables and default data
   seed.js                Imports alimenti_base.json (+ optional Open Food Facts CSV dump)
 frontend/
   src/pages/             Diary, Search, FoodDetail, CustomFood, Goals
@@ -57,7 +59,7 @@ npm run db:init           # creates the calorie_tracker DB, tables, default data
 npm run dev               # API on http://localhost:3001
 ```
 
-`npm run db:init` runs `temp_import.js` (schema, default condiments, first user) and then `seed.js` (generic foods). If you put an `openfoodfacts-products.csv` dump in `backend/`, `seed.js` also imports the Italian products from it. You don't need the dump, because foods missing from the local database are fetched from the Open Food Facts API and cached on the fly.
+`npm run db:init` runs `init-db.js` (schema, default condiments, first user) and then `seed.js` (generic foods). If you put an `openfoodfacts-products.csv` dump in `backend/`, `seed.js` also imports the Italian products from it. You don't need the dump, because foods missing from the local database are fetched from the Open Food Facts API and cached on the fly.
 
 ### 2. Frontend
 
@@ -68,6 +70,24 @@ npm run dev               # http://localhost:5173
 ```
 
 Vite proxies `/api` and uploaded images to the backend, so no extra configuration is needed.
+
+### Tests
+
+```bash
+cd backend
+npm test
+```
+
+The tests cover the nutrient calculation (scaling by raw weight, condiments and the 40% drained reduction) and use the built-in Node.js test runner.
+
+## Security notes
+
+This is a **single-user app meant to run locally**: the API has no authentication, so don't expose the backend on a public network as it is.
+
+- Image uploads accept only JPEG, PNG, WebP and GIF up to 5 MB, and the file extension is set by the server.
+- Uploaded files are served with `X-Content-Type-Options: nosniff`.
+- CORS is limited to the origins in `CORS_ORIGIN` (default `http://localhost:5173`).
+- All SQL queries use parameterised statements.
 
 ## API overview
 
