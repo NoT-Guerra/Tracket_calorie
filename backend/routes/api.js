@@ -391,6 +391,48 @@ router.put('/pasto_alimenti/:id', async (req, res) => {
   }
 });
 
+// Sposta un alimento in un altro pasto dello stesso giorno (usato dal drag and drop del diario).
+// Il pasto di destinazione viene creato se non esiste ancora.
+const TIPI_PASTO = ['colazione', 'pranzo', 'spuntino', 'cena'];
+
+router.put('/pasto_alimenti/:id/pasto', async (req, res) => {
+  try {
+    const { tipo } = req.body;
+    if (!TIPI_PASTO.includes(tipo)) {
+      return res.status(400).json({ error: 'Tipo di pasto non valido' });
+    }
+
+    const [rows] = await db.query(
+      `SELECT pa.id, p.utente_id, DATE_FORMAT(p.data, '%Y-%m-%d') AS data
+       FROM pasto_alimenti pa JOIN pasti p ON pa.pasto_id = p.id
+       WHERE pa.id = ?`,
+      [req.params.id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Elemento non trovato' });
+    }
+    const { utente_id, data } = rows[0];
+
+    const [existing] = await db.query(
+      'SELECT id FROM pasti WHERE utente_id = ? AND data = ? AND tipo = ? ORDER BY id LIMIT 1',
+      [utente_id, data, tipo]
+    );
+    let pastoId;
+    if (existing.length > 0) {
+      pastoId = existing[0].id;
+    } else {
+      const [created] = await db.query('INSERT INTO pasti (utente_id, data, tipo) VALUES (?, ?, ?)', [utente_id, data, tipo]);
+      pastoId = created.insertId;
+    }
+
+    await db.query('UPDATE pasto_alimenti SET pasto_id = ? WHERE id = ?', [pastoId, req.params.id]);
+    res.json({ success: true, pasto_id: pastoId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Errore nello spostamento dell\'alimento' });
+  }
+});
+
 // Rimuovi alimento dal pasto
 router.delete('/pasto_alimenti/:id', async (req, res) => {
   try {
