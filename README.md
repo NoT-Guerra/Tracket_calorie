@@ -1,5 +1,7 @@
 # Tracket Calorie: Calorie & Nutrient Tracker
 
+[![CI](https://github.com/NoT-Guerra/Tracket_calorie/actions/workflows/ci.yml/badge.svg)](https://github.com/NoT-Guerra/Tracket_calorie/actions/workflows/ci.yml)
+
 A full-stack web app (installable as a PWA) for logging daily meals and tracking calories, macronutrients and fiber against personal goals.
 
 What makes it different from a basic calorie counter is that it models **how food is cooked**: every entry stores the raw weight, the cooking method and the condiment used (e.g. oil when pan-frying or deep-frying), with an optional *drained* flag that counts 40% less absorbed fat. Food data comes from a local database of ~200 generic Italian foods plus live search on **Open Food Facts**, with results cached locally.
@@ -22,6 +24,7 @@ What makes it different from a basic calorie counter is that it models **how foo
 | Backend | Node.js, Express (REST API), Multer (image upload), pdfmake (PDF), csv-parser |
 | Database | MySQL / MariaDB via `mysql2` (connection pool) |
 | External data | Open Food Facts API (Italy) |
+| DevOps | Docker Compose (MariaDB, API, nginx), GitHub Actions |
 
 ## Project structure
 
@@ -44,12 +47,22 @@ frontend/
 
 ## Getting started
 
-### Prerequisites
+### Quick start with Docker
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:8080>. Compose starts MariaDB, the API (which creates the schema and loads the base foods on startup) and the frontend served by nginx, which forwards `/api` and `/public` to the API. Data and uploaded images are kept in Docker volumes.
+
+### Manual setup
+
+#### Prerequisites
 
 - Node.js 18+ and npm
 - A local MySQL or MariaDB server (e.g. XAMPP)
 
-### 1. Backend and database
+#### 1. Backend and database
 
 ```bash
 cd backend
@@ -61,7 +74,7 @@ npm run dev               # API on http://localhost:3001
 
 `npm run db:init` runs `init-db.js` (schema, default condiments, first user) and then `seed.js` (generic foods). If you put an `openfoodfacts-products.csv` dump in `backend/`, `seed.js` also imports the Italian products from it. You don't need the dump, because foods missing from the local database are fetched from the Open Food Facts API and cached on the fly.
 
-### 2. Frontend
+#### 2. Frontend
 
 ```bash
 cd frontend
@@ -78,7 +91,7 @@ cd backend
 npm test
 ```
 
-The tests cover the nutrient calculation (scaling by raw weight, condiments and the 40% drained reduction) and use the built-in Node.js test runner.
+GitHub Actions runs the tests, builds the frontend and starts the whole stack with Docker Compose on every push and pull request. The tests cover the nutrient calculation (scaling by raw weight, condiments and the 40% drained reduction) and use the built-in Node.js test runner.
 
 ## Security notes
 
